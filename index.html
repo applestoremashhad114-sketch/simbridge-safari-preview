@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#faf9f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <title>SimBridge</title>
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -14,85 +16,22 @@
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <img src="./icons/icon-192.png" width="52" height="52" alt="">
-        <div><h1>SimBridge</h1><p data-copy="brand">Apple Store Mashhad</p></div>
-      </div>
-      <button id="language" class="language" type="button" lang="fa">فارسی</button>
-    </header>
-
-    <main>
-      <section class="connection" aria-label="Connection" data-label="connection">
-        <div id="connection-status" role="status" data-tone="idle"><span class="light"></span><span id="phase">Disconnected</span></div>
-        <button id="reset" class="text-button" type="button" data-copy="disconnect" hidden>Disconnect</button>
-      </section>
-      <div class="columns">
-        <section class="panel" id="pairing">
-          <h2 data-copy="pairTitle">Connect to your Samsung</h2>
-          <p data-copy="pairIntro">Join the same Wi-Fi, then choose Create Offer QR in SimBridge PWA on the Samsung.</p>
-          <div id="offer-controls">
-            <button id="scan" type="button" class="primary" data-copy="scan">Scan Offer QR</button>
-            <div id="camera" hidden>
-              <video id="preview" playsinline muted aria-label="QR camera preview" data-label="camera"></video>
-              <button id="stop-scan" class="text-button" type="button" data-copy="cancel">Cancel</button>
-            </div>
-            <details id="manual">
-              <summary data-copy="manual">Enter Offer manually</summary>
-              <form id="offer-form" autocomplete="off">
-                <label for="offer" data-copy="offer">Offer code</label>
-                <textarea id="offer" dir="ltr" rows="3" maxlength="91000" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-                <button type="submit" data-copy="createAnswer">Create Answer</button>
-              </form>
-            </details>
-          </div>
-          <section id="answer" hidden>
-            <h3 data-copy="answerTitle">Send the Answer</h3>
-            <p data-copy="answerIntro">On the Samsung, choose Scan Answer QR or Paste Answer.</p>
-            <canvas id="answer-qr" aria-label="Answer QR code" data-label="answerQr" hidden></canvas>
-            <p id="answer-large" data-copy="answerLarge" hidden>Use Paste Answer for this code.</p>
-            <label for="answer-code" data-copy="answerCode">Answer code</label>
-            <textarea id="answer-code" dir="ltr" rows="2" readonly autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-            <button id="copy" type="button" data-copy="copy">Copy Answer</button>
-          </section>
-          <p id="pair-notice" class="notice" role="status" hidden></p>
-          <noscript><p>Enable JavaScript to pair with SimBridge.</p></noscript>
-        </section>
-
-        <section class="panel" id="phone" hidden>
-          <h2 data-copy="callTitle">SIM call</h2>
-          <p id="call-state" class="call-state" role="status">Ready to dial</p>
-          <form id="dial-form" autocomplete="off">
-            <label for="number" data-copy="number">Phone number</label>
-            <input id="number" dir="ltr" type="tel" maxlength="40" required autocomplete="off" spellcheck="false">
-            <button id="dial" class="primary" type="submit" data-copy="dial" disabled>Call</button>
-          </form>
-          <div class="actions">
-            <button id="accept" class="primary" type="button" data-copy="accept" hidden>Answer call</button>
-            <button id="end" class="danger" type="button" data-copy="end" hidden>End call</button>
-            <button id="enable-audio" type="button" data-copy="enableAudio" hidden>Enable call audio</button>
-          </div>
-          <p id="call-notice" class="notice" role="status" hidden></p>
-        </section>
-
-        <aside class="panel diagnostics">
-          <h2 data-copy="diagnostics">Audio diagnostics</h2>
-          <dl>
-            <div><dt data-copy="ice">WebRTC</dt><dd id="diag-ice" dir="ltr">—</dd></div>
-            <div><dt data-copy="controlChannel">Control channel</dt><dd id="diag-control">—</dd></div>
-            <div><dt data-copy="audioChannel">Audio channel</dt><dd id="diag-channel">—</dd></div>
-            <div><dt data-copy="microphone">Microphone</dt><dd id="diag-mic">—</dd></div>
-            <div><dt data-copy="phoneAudio">Android audio route</dt><dd id="diag-route">—</dd></div>
-            <div><dt data-copy="uplink">Frames sent to Android</dt><dd id="diag-up" dir="ltr">0</dd></div>
-            <div><dt data-copy="helperFrames">Uplink frames seen by helper</dt><dd id="diag-helper" dir="ltr">—</dd></div>
-            <div><dt data-copy="injectedSpeech">Speech frames written to injection track</dt><dd id="diag-inject" dir="ltr">—</dd></div>
-            <div><dt data-copy="downlink">Frames received from Android</dt><dd id="diag-down" dir="ltr">0</dd></div>
-            <div><dt data-copy="playback">Frames queued for playback</dt><dd id="diag-play" dir="ltr">0</dd></div>
-          </dl>
-        </aside>
-      </div>
-    </main>
+  <div id="app-root" class="app-shell">
+    <header id="status-strip" class="status-strip" hidden></header>
+    <div id="call-banners" class="call-banners" hidden></div>
+    <main id="main-content" class="main-content"></main>
+    <nav id="tab-bar" class="tab-bar" hidden aria-label="Tabs"></nav>
   </div>
+
+  <div id="incall-layer" class="overlay-layer full" hidden></div>
+  <div id="sheet-layer" class="overlay-layer sheet" hidden></div>
+  <div id="dialog-layer" class="overlay-layer dialog" hidden></div>
+  <div id="toast-layer" class="toast-layer" role="status" aria-live="polite" hidden></div>
+
+  <div id="qr-scratch" hidden>
+    <video id="qr-preview" playsinline muted aria-label="QR camera preview" hidden></video>
+    <canvas id="answer-qr" aria-label="Answer QR code"></canvas>
+  </div>
+  <noscript><p class="noscript-msg">Enable JavaScript to use SimBridge.</p></noscript>
 </body>
 </html>

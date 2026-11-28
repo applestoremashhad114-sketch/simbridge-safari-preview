@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = "simbridge-shell:" + scope.pathname + ":";
-const shellCache = cachePrefix + "1";
+const shellCache = cachePrefix + "5";
 const index = new URL("./index.html", scope).href;
 const staticFiles = new Set([
   "./index.html",
@@ -8,11 +8,24 @@ const staticFiles = new Set([
   "./app.mjs",
   "./audio.mjs",
   "./capture.js",
+  "./dom.mjs",
+  "./icons.mjs",
   "./link.mjs",
   "./qr.mjs",
   "./session.mjs",
+  "./store.mjs",
   "./strings.mjs",
+  "./views/pairing.mjs",
+  "./views/incall.mjs",
+  "./views/recents.mjs",
+  "./views/contacts.mjs",
+  "./views/messages.mjs",
+  "./views/settings.mjs",
   "./manifest.webmanifest",
+  "./fonts/Vazirmatn-Regular.ttf",
+  "./fonts/Vazirmatn-Medium.ttf",
+  "./fonts/Vazirmatn-Bold.ttf",
+  "./fonts/Vazirmatn-OFL.txt",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -33,6 +46,12 @@ self.addEventListener("activate", event => {
     await Promise.all(names.filter(name => name.startsWith(cachePrefix) && name !== shellCache).map(name => caches.delete(name)));
     await self.clients.claim();
   })());
+});
+
+self.addEventListener("message", event => {
+  if (event.data?.type === "ACTIVATE_UPDATE") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", event => {

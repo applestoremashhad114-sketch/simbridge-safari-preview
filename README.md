@@ -26,12 +26,13 @@ Record only outcomes and numeric counters. Use the Safari diagnostic rows and th
 | Stage | Evidence |
 | --- | --- |
 | Direct LAN connection | WebRTC connected, control verified, audio channel open |
-| Microphone | Ready after Safari grants access |
-| iPhone to Samsung | Frames sent rise in Safari and the host’s uplink counter rises |
-| Samsung injects into the call | After ending, the helper’s speech frames written to the injection track can appear in Safari. The third participant confirms hearing the iPhone during the call. |
-| Call to iPhone | Frames received and queued rise. The iPhone user confirms hearing the third participant during the call. |
+| Microphone | Ready after Safari grants access (rate, AudioContext state, live track status) |
+| Worklet & DataChannel | `Worklet (gen / non-zero)` rises above zero when speaking; `DataChannel sent / dropped` matches without large drops |
+| iPhone to Samsung | `Host Hub (rx / early / toHelper)` and `Uplink frames seen by helper` rise |
+| Samsung injects into the call | Android route shows `tx=telephony_tx` (or verified `intercept`) with `call` (`routedToCall=true`) and `mic=muted`; `Speech frames written to injection track` rises and the third participant confirms hearing the iPhone |
+| Call to iPhone | `Frames received from Android` and `Frames queued for playback` rise. The iPhone user confirms hearing the third participant during the call |
 
-The Android route row reports the host’s audio-start command. The helper counts arrive with its post-call statistics and can be unavailable. Frame counts show where data reached in the audio path. Confirm audibility with both people and note any lock or background behavior only if observed on the iPhone.
+The Android route row reports the host’s audio-start command and live helper/hub route telemetry (`inject`, `routedToCall`, and `mic.path`). If the browser supports `AudioContext.setSinkId` and `navigator.mediaDevices.selectAudioOutput`, an **Audio output** button appears during active audio; standard iOS WebKit Safari and Home Screen Web Apps do not expose programmatic output-device switching, so audio output follows iOS system routing (receiver, speaker, or Bluetooth via the iOS audio route / Control Center). Frame counts show where data reached in the audio path. Confirm audibility with both people and note any lock or background behavior only if observed on the iPhone.
 
 The app keeps pairing codes, SDP, the dialed number, and audio in memory only while needed. The diagnostics display fixed status labels and frame counts. Keep phone numbers, text messages, codes, SDP, QR images, and conversation contents out of reports and screenshots.
 

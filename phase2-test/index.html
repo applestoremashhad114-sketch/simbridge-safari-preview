@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>SimBridge</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <div id="app-root" class="app-shell">
+    <header id="status-strip" class="status-strip" hidden></header>
+    <div id="call-banners" class="call-banners" hidden></div>
+    <main id="main-content" class="main-content"></main>
+    <nav id="tab-bar" class="tab-bar" hidden aria-label="Tabs"></nav>
+  </div>
+
+  <div id="incall-layer" class="overlay-layer full" hidden></div>
+  <div id="sheet-layer" class="overlay-layer sheet" hidden></div>
+  <div id="dialog-layer" class="overlay-layer dialog" hidden></div>
+  <div id="toast-layer" class="toast-layer" role="status" aria-live="polite" hidden></div>
+
+  <div id="qr-scratch" hidden>
+    <video id="qr-preview" playsinline muted aria-label="QR camera preview" hidden></video>
+    <canvas id="answer-qr" aria-label="Answer QR code"></canvas>
+  </div>
+  <noscript><p class="noscript-msg">Enable JavaScript to use SimBridge.</p></noscript>
+</body>
+</html>

@@ -2,6 +2,32 @@ const rates = [0, 8000, 16000, 44100, 48000];
 const headerSize = 8;
 const captureUrl = new URL("./capture.js", import.meta.url);
 
+export function supportsAudioOutputSelection(
+  audioCtx = globalThis.AudioContext,
+  devices = globalThis.navigator?.mediaDevices,
+) {
+  return typeof audioCtx === "function" &&
+    typeof audioCtx.prototype?.setSinkId === "function" &&
+    typeof devices?.selectAudioOutput === "function";
+}
+
+export function extractCapturedFrame(data) {
+  if (data instanceof Float32Array) {
+    let nonZero = false;
+    for (let i = 0; i < data.length; i++) {
+      if (Math.abs(data[i]) > 1e-6) {
+        nonZero = true;
+        break;
+      }
+    }
+    return { samples: data, nonZero };
+  }
+  if (data?.samples instanceof Float32Array) {
+    return { samples: data.samples, nonZero: Boolean(data.nonZero) };
+  }
+  return null;
+}
+
 export function encodeAudio(samples, rate, seq) {
   const code = rates.indexOf(rate);
   if (code <= 0 || samples.length !== rate / 50) throw new Error("audioUnavailable");
@@ -37,9 +63,14 @@ export class CallAudio {
   stream = null;
   source = null;
   capture = null;
+  track = null;
   nextFrame = 0;
   lastSeq = null;
   state = "idle";
+  sampleRate = 0;
+  generatedFrames = 0;
+  nonZeroFrames = 0;
+  canSelectOutput = supportsAudioOutputSelection();
 
   async start(send) {
     this.stop();
@@ -49,6 +80,7 @@ export class CallAudio {
       audio = new AudioContext({ sampleRate: 48000 });
     }
     this.context = audio;
+    this.sampleRate = audio.sampleRate;
     this.state = "requesting";
     let resumeTimer;
     try {
@@ -74,17 +106,25 @@ export class CallAudio {
       if (this.context !== audio || !rates.includes(audio.sampleRate) || audio.state !== "running") {
         throw new Error("audioUnavailable");
       }
+      this.sampleRate = audio.sampleRate;
+      const track = stream.getAudioTracks()[0] ?? null;
+      this.track = track;
       this.source = audio.createMediaStreamSource(stream);
       this.capture = new AudioWorkletNode(audio, "simbridge-capture", { outputChannelCount: [1] });
       this.capture.onprocessorerror = () => {
         if (this.context === audio) this.stop("failed");
       };
-      stream.getAudioTracks()[0].addEventListener("ended", () => {
+      track?.addEventListener("ended", () => {
         if (this.context === audio) this.stop("failed");
       });
       let seq = 0;
       this.capture.port.onmessage = ({ data }) => {
-        if (this.context === audio && audio.state === "running") send(encodeAudio(data, audio.sampleRate, seq++));
+        if (this.context !== audio || audio.state !== "running") return;
+        const frame = extractCapturedFrame(data);
+        if (!frame) return;
+        this.generatedFrames++;
+        if (frame.nonZero) this.nonZeroFrames++;
+        send(encodeAudio(frame.samples, audio.sampleRate, seq++));
       };
       this.source.connect(this.capture).connect(audio.destination);
       this.state = "ready";
@@ -97,9 +137,30 @@ export class CallAudio {
     }
   }
 
+  async selectOutput() {
+    if (!this.canSelectOutput || !this.context) return false;
+    const device = await navigator.mediaDevices.selectAudioOutput();
+    if (!device?.deviceId || !this.context) return false;
+    await this.context.setSinkId(device.deviceId);
+    return true;
+  }
+
   get status() {
     if (this.state === "ready" && this.context?.state !== "running") return "paused";
     return this.state;
+  }
+
+  get diagnostics() {
+    return {
+      status: this.status,
+      contextState: this.context?.state ?? "closed",
+      sampleRate: this.sampleRate || this.context?.sampleRate || 0,
+      trackState: this.track?.readyState ?? "none",
+      trackMuted: this.track?.muted ?? false,
+      trackEnabled: this.track?.enabled ?? false,
+      generatedFrames: this.generatedFrames,
+      nonZeroFrames: this.nonZeroFrames,
+    };
   }
 
   play(frame) {
@@ -133,8 +194,11 @@ export class CallAudio {
     this.source?.disconnect();
     this.stream?.getTracks().forEach(track => track.stop());
     if (audio) audio.close().catch(() => {});
-    this.capture = this.source = this.stream = null;
+    this.capture = this.source = this.stream = this.track = null;
     this.nextFrame = 0;
     this.lastSeq = null;
+    this.sampleRate = 0;
+    this.generatedFrames = 0;
+    this.nonZeroFrames = 0;
   }
 }

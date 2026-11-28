@@ -1,7 +1,7 @@
 import { CallAudio, decodeAudio } from "./audio.mjs";
 import { WebLink } from "./link.mjs";
 import { drawAnswer, OfferCamera } from "./qr.mjs";
-import { strings } from "./strings.mjs";
+import { BUILD_ID, strings } from "./strings.mjs";
 
 const el = id => document.getElementById(id);
 const camera = new OfferCamera(el("preview"));
@@ -29,17 +29,28 @@ let dialRequest;
 let requestId = 0;
 let ending;
 let hostRoute = "notStarted";
+let hostHelperRoute = "";
 let frames = newFrameCounters();
 let shownMicStatus;
 
 function newFrameCounters() {
-  return { up: 0, helper: null, inject: null, down: 0, play: 0 };
+  return {
+    up: 0,
+    upDrops: 0,
+    hubRx: null,
+    hubEarly: null,
+    hubSent: null,
+    helper: null,
+    inject: null,
+    down: 0,
+    play: 0,
+  };
 }
 
 function translate(key) { return strings[language][key]; }
 
 function put(node, text) {
-  if (node.textContent !== text) node.textContent = text;
+  if (node && node.textContent !== text) node.textContent = text;
 }
 
 function setNotice(node, key) {
@@ -55,6 +66,7 @@ function setLanguage() {
   for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", translate(node.dataset.label));
   el("language").lang = language === "fa" ? "en" : "fa";
   put(el("language"), language === "fa" ? "English" : "فارسی");
+  put(el("build-id"), BUILD_ID);
   render();
 }
 
@@ -96,20 +108,35 @@ function render() {
   put(el("end"), translate(ringing ? "decline" : "end"));
   el("enable-audio").hidden = !call || ringing || call.elsewhere || audio.status === "ready";
   el("enable-audio").disabled = !ready || Boolean(mediaAttempt) || finishing;
+  el("select-output").hidden = !audio.canSelectOutput || !call || ringing || call.elsewhere || audio.status !== "ready";
+  el("select-output").disabled = !ready || Boolean(mediaAttempt) || finishing;
   setNotice(el("call-notice"), callNotice);
   renderDiagnostics();
 }
 
 function renderDiagnostics() {
-  shownMicStatus = audio.status;
+  const diag = audio.diagnostics;
+  shownMicStatus = diag.status;
+  const micBase = translate(shownMicStatus === "idle" ? "notStarted" : shownMicStatus === "ready" ? "micReady" : shownMicStatus);
+  const micText = diag.sampleRate > 0
+    ? `${micBase} · ${diag.sampleRate}Hz · ${diag.contextState} · ${diag.trackState}${diag.trackMuted ? " (muted)" : ""}`
+    : micBase;
+  const routeBase = translate(hostRoute);
+  const routeText = hostHelperRoute ? `${routeBase} · ${hostHelperRoute}` : routeBase;
+  const hubText = frames.hubRx === null ? "—" : `${frames.hubRx} / ${frames.hubEarly ?? 0} / ${frames.hubSent ?? 0}`;
   const fields = {
     ice: linkState.ice || "—",
     control: translate(linkState.verified && linkState.control ? "verified" : linkState.control ? "open" : "closed"),
     channel: translate(linkState.audio ? "open" : "closed"),
-    mic: translate(shownMicStatus === "idle" ? "notStarted" : shownMicStatus === "ready" ? "micReady" : shownMicStatus),
-    route: translate(hostRoute),
-    up: String(frames.up), helper: String(frames.helper ?? "—"), inject: String(frames.inject ?? "—"),
-    down: String(frames.down), play: String(frames.play),
+    mic: micText,
+    route: routeText,
+    worklet: `${diag.generatedFrames} / ${diag.nonZeroFrames}`,
+    up: `${frames.up} / ${frames.upDrops}`,
+    hub: hubText,
+    helper: String(frames.helper ?? "—"),
+    inject: String(frames.inject ?? "—"),
+    down: String(frames.down),
+    play: String(frames.play),
   };
   for (const [field, value] of Object.entries(fields)) put(el("diag-" + field), value);
 }
@@ -155,6 +182,7 @@ function clearSession(notice = "") {
   stopMedia();
   calls.clear();
   hostRoute = "notStarted";
+  hostHelperRoute = "";
   frames = newFrameCounters();
   pairNotice = notice;
   callNotice = "";
@@ -214,11 +242,15 @@ async function prepareAudio(run, valid = () => true, preserveCounters = false) {
   if (!preserveCounters) {
     frames = newFrameCounters();
     hostRoute = "notStarted";
+    hostHelperRoute = "";
   }
   callNotice = "";
   try {
     const started = audio.start(packet => {
-      if (link === currentLink && hostRoute === "requested" && currentLink.sendAudio(packet)) frames.up++;
+      if (link === currentLink && hostRoute === "requested") {
+        if (currentLink.sendAudio(packet)) frames.up++;
+        else frames.upDrops++;
+      }
     });
     render();
     await started;
@@ -268,6 +300,16 @@ function updateCall(item, target = calls) {
 
 function readCount(value) { return Number.isSafeInteger(value) && value >= 0 ? value : null; }
 
+function formatHostHelperRoute(helper) {
+  if (!helper || typeof helper !== "object") return "";
+  const parts = [];
+  if (typeof helper.inject === "string" && helper.inject) parts.push(`tx=${helper.inject}`);
+  if (helper.routedToCall === true) parts.push("call");
+  else if (typeof helper.routed === "string" && helper.routed) parts.push(`route=${helper.routed}`);
+  if (typeof helper.mic?.path === "string" && helper.mic.path) parts.push(`mic=${helper.mic.path}`);
+  return parts.join(" ");
+}
+
 function onControl({ t, b, re }) {
   switch (t) {
     case "call.list": {
@@ -297,18 +339,31 @@ function onControl({ t, b, re }) {
       }
       break;
     case "audio.start":
-      if (b?.codec === "pcm16" && b.rate === 16000 && b.ms === 20 && b.up === true) hostRoute = "requested";
+      if (b?.codec === "pcm16" && b.rate === 16000 && b.ms === 20 && b.up === true) {
+        hostRoute = "requested";
+        hostHelperRoute = "";
+      }
       break;
     case "audio.stop":
       hostRoute = "stopped";
       stopMedia();
       break;
-    case "audio.stats":
-      if (hostRoute === "stopped") {
-        frames.helper = readCount(b?.helper?.uplinkFrames);
-        frames.inject = readCount(b?.helper?.uplinkSpeechFrames);
+    case "audio.stats": {
+      const hub = b?.hub;
+      if (hub && typeof hub === "object") {
+        frames.hubRx = readCount(hub.upFrames) ?? frames.hubRx;
+        frames.hubEarly = readCount(hub.upEarly) ?? frames.hubEarly;
+        frames.hubSent = readCount(hub.upToHelper) ?? frames.hubSent;
+      }
+      const helper = b?.helper;
+      if (helper && typeof helper === "object") {
+        frames.helper = readCount(helper.uplinkFrames) ?? frames.helper;
+        frames.inject = readCount(helper.uplinkSpeechFrames) ?? frames.inject;
+        const route = formatHostHelperRoute(helper);
+        if (route) hostHelperRoute = route;
       }
       break;
+    }
     default:
       return;
   }
@@ -396,6 +451,10 @@ el("enable-audio").addEventListener("click", () => {
   const call = currentCall();
   if (!call || call.elsewhere || call.state === "ringing" || ending) return;
   prepareAudio(() => true, () => calls.has(call.cid), true);
+});
+
+el("select-output").addEventListener("click", () => {
+  audio.selectOutput().catch(() => {});
 });
 
 document.addEventListener("visibilitychange", () => {

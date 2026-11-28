@@ -1,3 +1,5 @@
+export const BUILD_ID = "1.2.6-pwa.2";
+
 export const strings = {
   en: {
     brand: "Apple Store Mashhad", connection: "Connection", disconnect: "Disconnect",
@@ -23,6 +25,7 @@ export const strings = {
     unsupported: "This browser is missing the APIs for SimBridge. Use Safari 16.4 or later on iPhone.",
     callTitle: "SIM call", number: "Phone number", dial: "Call", accept: "Answer call",
     end: "End call", decline: "Decline call", enableAudio: "Enable call audio",
+    selectOutput: "Audio output",
     readyCall: "Ready to dial", pendingDial: "Starting call…", ringing: "Incoming call",
     dialing: "Dialing…", active: "Call in progress", holding: "Call on hold",
     ending: "Ending call…", otherCall: "Call in progress on Android",
@@ -33,7 +36,8 @@ export const strings = {
     audioUnavailable: "Call audio could not start. Check the microphone and try again.",
     diagnostics: "Audio diagnostics", ice: "WebRTC", controlChannel: "Control channel",
     audioChannel: "Audio channel", microphone: "Microphone", phoneAudio: "Android audio route",
-    uplink: "Frames sent to Android", helperFrames: "Uplink frames seen by helper",
+    workletFrames: "Worklet (gen / non-zero)", uplink: "DataChannel sent / dropped",
+    hubFrames: "Host Hub (rx / early / toHelper)", helperFrames: "Uplink frames seen by helper",
     injectedSpeech: "Speech frames written to injection track",
     downlink: "Frames received from Android", playback: "Frames queued for playback",
     open: "Open", closed: "Closed", verified: "Verified", notStarted: "Not started",
@@ -64,6 +68,7 @@ export const strings = {
     unsupported: "این مرورگر برای SimBridge آماده نیست. در آیفون از Safari نسخهٔ ۱۶٫۴ یا جدیدتر استفاده کنید.",
     callTitle: "تماس سیم‌کارت", number: "شماره تلفن", dial: "تماس", accept: "پاسخ به تماس",
     end: "قطع تماس", decline: "رد تماس", enableAudio: "فعال کردن صدای تماس",
+    selectOutput: "خروجی صدا",
     readyCall: "آمادهٔ شماره‌گیری", pendingDial: "در حال شروع تماس…", ringing: "تماس ورودی",
     dialing: "در حال شماره‌گیری…", active: "تماس برقرار است", holding: "تماس در انتظار است",
     ending: "در حال قطع تماس…", otherCall: "تماس در سامسونگ برقرار است",
@@ -75,7 +80,8 @@ export const strings = {
     audioUnavailable: "صدای تماس فعال نشد. میکروفن را بررسی و دوباره امتحان کنید.",
     diagnostics: "عیب‌یابی صدا", ice: "WebRTC", controlChannel: "کانال کنترل", audioChannel: "کانال صدا",
     microphone: "میکروفن", phoneAudio: "مسیر صدای اندروید",
-    uplink: "فریم‌های ارسالی به سامسونگ", helperFrames: "فریم‌های ورودی به سرویس صوتی",
+    workletFrames: "تولید Worklet (کل / غیرصفر)", uplink: "ارسال DataChannel (ارسال / افت)",
+    hubFrames: "هاب میزبان (دریافت / زودهنگام / به هلپر)", helperFrames: "فریم‌های ورودی به سرویس صوتی",
     injectedSpeech: "فریم‌های گفتار نوشته‌شده در مسیر تزریق",
     downlink: "فریم‌های دریافتی از سامسونگ", playback: "فریم‌های آمادهٔ پخش",
     open: "باز", closed: "بسته", verified: "احراز هویت شد", notStarted: "شروع نشده",

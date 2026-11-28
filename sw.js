@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = "simbridge-shell:" + scope.pathname + ":";
-const shellCache = cachePrefix + "1";
+const shellCache = cachePrefix + "2";
 const index = new URL("./index.html", scope).href;
 const staticFiles = new Set([
   "./index.html",

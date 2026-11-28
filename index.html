@@ -18,7 +18,7 @@
     <header class="topbar">
       <div class="brand">
         <img src="./icons/icon-192.png" width="52" height="52" alt="">
-        <div><h1>SimBridge</h1><p data-copy="brand">Apple Store Mashhad</p></div>
+        <div><h1>SimBridge</h1><p><span data-copy="brand">Apple Store Mashhad</span> · <span id="build-id" dir="ltr">1.2.6-pwa.2</span></p></div>
       </div>
       <button id="language" class="language" type="button" lang="fa">فارسی</button>
     </header>
@@ -72,6 +72,7 @@
             <button id="accept" class="primary" type="button" data-copy="accept" hidden>Answer call</button>
             <button id="end" class="danger" type="button" data-copy="end" hidden>End call</button>
             <button id="enable-audio" type="button" data-copy="enableAudio" hidden>Enable call audio</button>
+            <button id="select-output" type="button" data-copy="selectOutput" hidden>Audio output</button>
           </div>
           <p id="call-notice" class="notice" role="status" hidden></p>
         </section>
@@ -82,9 +83,11 @@
             <div><dt data-copy="ice">WebRTC</dt><dd id="diag-ice" dir="ltr">—</dd></div>
             <div><dt data-copy="controlChannel">Control channel</dt><dd id="diag-control">—</dd></div>
             <div><dt data-copy="audioChannel">Audio channel</dt><dd id="diag-channel">—</dd></div>
-            <div><dt data-copy="microphone">Microphone</dt><dd id="diag-mic">—</dd></div>
-            <div><dt data-copy="phoneAudio">Android audio route</dt><dd id="diag-route">—</dd></div>
-            <div><dt data-copy="uplink">Frames sent to Android</dt><dd id="diag-up" dir="ltr">0</dd></div>
+            <div><dt data-copy="microphone">Microphone</dt><dd id="diag-mic" dir="ltr">—</dd></div>
+            <div><dt data-copy="phoneAudio">Android audio route</dt><dd id="diag-route" dir="ltr">—</dd></div>
+            <div><dt data-copy="workletFrames">Worklet (gen / non-zero)</dt><dd id="diag-worklet" dir="ltr">0 / 0</dd></div>
+            <div><dt data-copy="uplink">DataChannel sent / dropped</dt><dd id="diag-up" dir="ltr">0 / 0</dd></div>
+            <div><dt data-copy="hubFrames">Host Hub (rx / early / toHelper)</dt><dd id="diag-hub" dir="ltr">—</dd></div>
             <div><dt data-copy="helperFrames">Uplink frames seen by helper</dt><dd id="diag-helper" dir="ltr">—</dd></div>
             <div><dt data-copy="injectedSpeech">Speech frames written to injection track</dt><dd id="diag-inject" dir="ltr">—</dd></div>
             <div><dt data-copy="downlink">Frames received from Android</dt><dd id="diag-down" dir="ltr">0</dd></div>
